@@ -1,0 +1,9 @@
+server:
+  address: 127.0.0.1
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:15432/commerce
+    username: callops
+    password: ${DB_PASSWORD}
+payment:
+  base-url: http://127.0.0.1:18089

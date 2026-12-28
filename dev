@@ -1,0 +1,23 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+tools="$(cd ../.. && pwd)/work"
+if [ -z "${JAVA_HOME:-}" ] && [ -x "$tools/amazon-corretto-21.jdk/Contents/Home/bin/java" ]; then
+  export JAVA_HOME="$tools/amazon-corretto-21.jdk/Contents/Home"
+  export GRADLE_USER_HOME="$tools/gradle"
+fi
+case "${1:-}" in
+  up|run)
+    if [ ! -f .env ]; then
+      (umask 077; secret=$(openssl rand -hex 24); printf 'DB_PASSWORD=%s\n' "$secret" > .env)
+    fi
+    docker compose --env-file .env -f infra/docker-compose.yml up -d --wait
+    if [ "$1" = run ]; then
+      export DB_PASSWORD="$(sed -n 's/^DB_PASSWORD=//p' .env)"
+      cd commerce
+      exec ./gradlew bootRun
+    fi ;;
+  down) docker compose --env-file .env -f infra/docker-compose.yml down ;;
+  test|build) cd commerce; exec ./gradlew "$1" ;;
+  *) echo "Usage: ./dev up|run|test|build|down"; exit 1 ;;
+esac
